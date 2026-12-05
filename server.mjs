@@ -1,7 +1,10 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { attachWebSocketServer } from './js/ws-tiny.js';
+import { RoomManager } from './js/rooms.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -15,8 +18,28 @@ const MIME = {
   '.png': 'image/png'
 };
 
+function getLanIPv4() {
+  const nets = os.networkInterfaces();
+  for (const list of Object.values(nets)) {
+    for (const net of list || []) {
+      if (net.family === 'IPv4' && !net.internal) {
+        return net.address;
+      }
+    }
+  }
+  return '127.0.0.1';
+}
+
 const server = http.createServer((req, res) => {
   const reqUrl = (req.url || '/').split('?')[0];
+
+  if (reqUrl === '/api/network-info') {
+    const lanIp = getLanIPv4();
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ lanIp, port: PORT }));
+    return;
+  }
+
   const relPath = reqUrl === '/' ? 'index.html' : reqUrl.replace(/^\/+/, '');
   const fullPath = path.resolve(__dirname, relPath);
 
@@ -38,6 +61,12 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`Domino Brasil rodando em http://127.0.0.1:${PORT}`);
+const roomManager = new RoomManager();
+attachWebSocketServer(server, (ws) => roomManager.handleConnection(ws));
+
+server.listen(PORT, '0.0.0.0', () => {
+  const lanIp = getLanIPv4();
+  console.log(`Domino Brasil rodando em:`);
+  console.log(`  Local: http://127.0.0.1:${PORT}`);
+  console.log(`  Wi-Fi: http://${lanIp}:${PORT}`);
 });

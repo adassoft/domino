@@ -76,7 +76,13 @@
         </div>
 
         <div class="config-panel glass-panel">
-          <h2>Configurar Partida</h2>
+          <div class="lobby-mode-tabs">
+            <button class="mode-tab active" id="tab-solo" type="button">🤖 Jogar Solo (Bots)</button>
+            <button class="mode-tab" id="tab-online" type="button">📱 Sala Online (Amigos)</button>
+          </div>
+
+          <div id="lobby-config-fields">
+            <h2>Configurar Partida</h2>
 
           <div class="config-group">
             <label>Número de Jogadores</label>
@@ -148,6 +154,47 @@
             <span>INICIAR PARTIDA</span>
             <span class="cta-arrow">→</span>
           </button>
+          </div>
+
+          <!-- ONLINE MULTIPLAYER CONTROLS -->
+          <div id="online-controls" class="online-controls hidden">
+            <button id="btn-create-room" class="primary-cta">
+              <span>CRIAR SALA COM ESTAS REGRAS</span>
+              <span class="cta-arrow">→</span>
+            </button>
+
+            <div class="online-divider"><span>ou entre na sala de alguém</span></div>
+
+            <div class="join-room-row">
+              <input type="text" id="input-room-code" maxlength="6" placeholder="CÓDIGO (ex: AB34)" aria-label="Código da sala" />
+              <button id="btn-join-room" class="secondary-cta" type="button">Entrar na Sala</button>
+            </div>
+            <p class="online-error hidden" id="online-error"></p>
+          </div>
+
+          <!-- ONLINE WAITING ROOM -->
+          <div id="online-room-box" class="online-room-box hidden">
+            <div class="room-header-row">
+              <div>
+                <span class="room-label">CÓDIGO DA SALA</span>
+                <div class="room-code-display" id="room-code-display">----</div>
+              </div>
+              <button id="btn-copy-invite" class="icon-btn" type="button">📋 Copiar Link</button>
+            </div>
+
+            <p class="room-share-hint" id="room-share-hint"></p>
+
+            <div class="room-seats-list" id="room-seats-list"></div>
+
+            <div class="room-actions">
+              <button id="btn-start-online-match" class="primary-cta hidden" type="button">
+                <span>INICIAR PARTIDA NA SALA</span>
+                <span class="cta-arrow">→</span>
+              </button>
+              <p class="waiting-host-msg hidden" id="waiting-host-msg">Aguardando o anfitrião iniciar a partida...</p>
+              <button id="btn-leave-room" class="secondary-btn" type="button">Sair da Sala</button>
+            </div>
+          </div>
         </div>
       </section>
     </main>
