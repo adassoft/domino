@@ -73,12 +73,12 @@ export function renderBoardChain(stageEl, board, anchorTileId, latestTileId) {
     return;
   }
 
-  const stageRect = stageEl.getBoundingClientRect();
-  const stageW = Math.max(stageRect.width || 720, 260);
-  const stageH = Math.max(stageRect.height || 320, 180);
+  const container = stageEl.parentElement || stageEl;
+  const stageW = Math.max(container.clientWidth || stageEl.clientWidth || 320, 220);
+  const stageH = Math.max(container.clientHeight || stageEl.clientHeight || 260, 180);
   // Use wide span so chains stay straight as long as possible before turning
   const maxHalfSpan = stageW < 450
-    ? Math.max(125, stageW * 0.43)
+    ? Math.max(115, stageW * 0.42)
     : Math.max(220, Math.min(400, stageW * 0.44));
 
   let anchorIdx = board.findIndex((t) => t.id === anchorTileId);
