@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dominó Brasil — Edição Moderna</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD / Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-tile" aria-hidden="true">
+          <span class="pip"></span><span class="pip"></span>
+        </div>
+        <div>
+          <h1>DOMINÓ <span class="accent">BRASIL</span></h1>
+          <span class="subtitle" id="header-mode-label">Regras Oficiais • Edição Moderna</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <div class="tension-pill" id="tension-indicator" title="Nível de Tensão da Partida">
+          <span class="tension-dot"></span>
+          <span id="tension-text">Clima Tranquilo</span>
+        </div>
+
+        <button class="icon-btn" id="btn-music" title="Alternar Música de Fundo" aria-label="Música">
+          <span id="music-icon">🎵</span>
+          <span class="btn-label">Música</span>
+        </button>
+
+        <button class="icon-btn" id="btn-audio" title="Alternar Efeitos Sonoros" aria-label="Efeitos">
+          <span id="audio-icon">🔊</span>
+          <span class="btn-label">Efeitos</span>
+        </button>
+
+        <button class="icon-btn" id="btn-rank" title="Ver Ranking e Patentes">
+          <span>🏆</span>
+          <span class="btn-label">Ranking</span>
+        </button>
+
+        <button class="icon-btn" id="btn-rules" title="Regras Brasileiras">
+          <span>📖</span>
+          <span class="btn-label">Regras</span>
+        </button>
+
+        <button class="icon-btn hidden" id="btn-leave-match" title="Voltar ao Menu">
+          <span>↩</span>
+          <span class="btn-label">Sair</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- LOBBY SCREEN -->
+    <main id="screen-lobby" class="lobby-screen">
+      <section class="lobby-hero">
+        <div class="player-badge-card" id="lobby-player-card">
+          <div class="avatar-ring" id="lobby-avatar">😎</div>
+          <div class="player-meta">
+            <div class="player-name-row">
+              <input type="text" id="player-name-input" maxlength="16" value="Você" aria-label="Seu nome" />
+              <span class="edit-hint" title="Clique para editar seu nome">✎</span>
+            </div>
+            <div class="rank-pill" id="lobby-rank-badge">Novato da Praça • 0 pts</div>
+          </div>
+          <div class="quick-stats">
+            <div><strong id="stat-wins">0</strong><span>Vitórias</span></div>
+            <div><strong id="stat-matches">0</strong><span>Partidas</span></div>
+            <div><strong id="stat-winrate">0%</strong><span>Taxa</span></div>
+          </div>
+        </div>
+
+        <div class="config-panel glass-panel">
+          <h2>Configurar Partida</h2>
+
+          <div class="config-group">
+            <label>Número de Jogadores</label>
+            <div class="segmented-grid" id="opt-players">
+              <button class="seg-btn active" data-value="2">
+                <strong>1 vs 1</strong>
+                <span>Duelo Clássico</span>
+              </button>
+              <button class="seg-btn" data-value="4-teams">
+                <strong>2 vs 2 (Duplas)</strong>
+                <span>Regra de Mesa</span>
+              </button>
+              <button class="seg-btn" data-value="3">
+                <strong>3 Jogadores</strong>
+                <span>Todos contra todos</span>
+              </button>
+              <button class="seg-btn" data-value="4-solo">
+                <strong>4 Jogadores</strong>
+                <span>Individual</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="config-group">
+            <label>Modalidade (Regras Brasileiras)</label>
+            <div class="segmented-grid two-col" id="opt-draw-mode">
+              <button class="seg-btn active" data-value="monte">
+                <strong>Pegar no Monte</strong>
+                <span>Compra pedras até encaixar</span>
+              </button>
+              <button class="seg-btn" data-value="tradicional">
+                <strong>Tradicional (Passa)</strong>
+                <span>Sem compra — passou a vez</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="config-row-split">
+            <div class="config-group">
+              <label>Meta de Pontos</label>
+              <div class="segmented-grid two-col" id="opt-target-score">
+                <button class="seg-btn active" data-value="50">
+                  <strong>50 pts</strong>
+                  <span>Rápida</span>
+                </button>
+                <button class="seg-btn" data-value="100">
+                  <strong>100 pts</strong>
+                  <span>Clássica</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="config-group">
+              <label>Nível dos Bots</label>
+              <div class="segmented-grid two-col" id="opt-difficulty">
+                <button class="seg-btn" data-value="normal">
+                  <strong>Casual</strong>
+                  <span>Equilibrado</span>
+                </button>
+                <button class="seg-btn active" data-value="pro">
+                  <strong>Estrategista</strong>
+                  <span>Conta pedras</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-start-game" class="primary-cta">
+            <span>INICIAR PARTIDA</span>
+            <span class="cta-arrow">→</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- GAME TABLE SCREEN -->
+    <main id="screen-game" class="game-screen hidden">
+      <!-- Scoreboard Strip -->
+      <div class="scoreboard-bar" id="scoreboard-bar"></div>
+
+      <!-- Opponents & Table Area -->
+      <div class="table-arena">
+        <!-- Top Opponent (Seat 2 in 4p, Seat 1 in 1v1) -->
+        <div class="seat seat-top" id="seat-top"></div>
+
+        <div class="middle-row">
+          <!-- Left Opponent -->
+          <div class="seat seat-left" id="seat-left"></div>
+
+          <!-- Felt Domino Table -->
+          <div class="domino-table" id="domino-table">
+            <div class="table-felt-glow"></div>
+
+            <!-- Monte / Boneyard Floating Widget -->
+            <button class="boneyard-widget hidden" id="btn-draw-monte" title="Comprar pedra do Monte">
+              <div class="boneyard-stack">
+                <div class="mini-back"></div>
+                <div class="mini-back"></div>
+                <div class="mini-back"></div>
+              </div>
+              <div class="boneyard-info">
+                <span class="boneyard-title">MONTE</span>
+                <strong id="monte-count">14</strong>
+              </div>
+            </button>
+
+            <!-- Board Snake Canvas -->
+            <div class="board-viewport" id="board-viewport">
+              <div class="board-stage" id="board-stage">
+                <div class="empty-board-hint" id="empty-board-hint">
+                  Aguardando primeira pedra...
+                </div>
+              </div>
+            </div>
+
+            <!-- End-choice overlay when a tile fits both ends -->
+            <div class="side-choice-banner hidden" id="side-choice-banner">
+              <span>Escolha a ponta para encaixar:</span>
+              <div class="side-choice-btns">
+                <button id="btn-play-left" class="choice-btn">← Ponta Esquerda (<span id="left-val-label">0</span>)</button>
+                <button id="btn-play-right" class="choice-btn">Ponta Direita (<span id="right-val-label">0</span>) →</button>
+                <button id="btn-cancel-choice" class="choice-cancel">Cancelar</button>
+              </div>
+            </div>
+
+            <!-- Toast / Action Callout -->
+            <div class="table-toast hidden" id="table-toast"></div>
+          </div>
+
+          <!-- Right Opponent -->
+          <div class="seat seat-right" id="seat-right"></div>
+        </div>
+
+        <!-- Human Player Hand & Controls -->
+        <section class="player-dock" id="player-dock">
+          <div class="dock-header">
+            <div class="human-status" id="human-status">
+              <span class="turn-badge" id="human-turn-badge">Sua Vez</span>
+              <span class="hand-points" id="human-hand-points">0 pts na mão</span>
+            </div>
+            <div class="dock-actions">
+              <button id="btn-pass" class="action-btn pass-btn hidden">Passar a Vez</button>
+            </div>
+          </div>
+          <div class="player-hand" id="player-hand"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- MODAL: ROUND / MATCH SUMMARY -->
+    <div class="modal-backdrop hidden" id="modal-round-end">
+      <div class="modal-card summary-card">
+        <div class="summary-badge" id="summary-badge">BATIDA!</div>
+        <h2 id="summary-title">Você venceu a mão!</h2>
+        <p class="summary-subtitle" id="summary-subtitle"></p>
+
+        <div class="summary-breakdown" id="summary-breakdown"></div>
+
+        <div class="modal-actions">
+          <button id="btn-next-round" class="primary-cta">Próxima Rodada →</button>
+          <button id="btn-back-lobby" class="secondary-btn hidden">Voltar ao Lobby</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: RANKING -->
+    <div class="modal-backdrop hidden" id="modal-rank">
+      <div class="modal-card rank-card">
+        <div class="modal-header">
+          <h2>🏆 Ranking & Patentes</h2>
+          <button class="close-modal" data-close="modal-rank">✕</button>
+        </div>
+        <div class="rank-tiers-bar">
+          <span>Novato (0+)</span>
+          <span>Boteco (100+)</span>
+          <span>Mestre (300+)</span>
+          <span>Estrategista (600+)</span>
+          <span>Lenda (1000+)</span>
+        </div>
+        <div class="rank-table-wrap">
+          <table class="rank-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Jogador</th>
+                <th>Patente</th>
+                <th>V / D</th>
+                <th>Pts Rank</th>
+              </tr>
+            </thead>
+            <tbody id="rank-table-body"></tbody>
+          </table>
+        </div>
+        <div class="modal-footer-note">
+          <span>Vitórias somam +25 pts (bônus por carroça/lá e ló e dificuldade Estrategista).</span>
+          <button id="btn-reset-rank" class="danger-link">Resetar meu histórico</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: RULES -->
+    <div class="modal-backdrop hidden" id="modal-rules">
+      <div class="modal-card rules-card">
+        <div class="modal-header">
+          <h2>📖 Regras Brasileiras de Dominó</h2>
+          <button class="close-modal" data-close="modal-rules">✕</button>
+        </div>
+        <div class="rules-content">
+          <div class="rule-item">
+            <h3>1. Distribuição e Saída</h3>
+            <p>São 28 pedras (0-0 a 6-6). Cada jogador recebe <strong>7 pedras</strong>. Na 1ª mão, sai quem tiver a <strong>Bucha de Sena (6-6)</strong> (ou a maior pedra disponível). Nas mãos seguintes, sai o vencedor da rodada anterior.</p>
+          </div>
+          <div class="rule-item">
+            <h3>2. Tradicional vs. Pegar no Monte</h3>
+            <p><strong>Pegar no Monte:</strong> Se não tiver pedra para encaixar, você compra do monte até achar uma jogável (se o monte acabar, passa a vez). No modo <strong>Tradicional</strong>, não há compra — quem não tem, passa a vez.</p>
+          </div>
+          <div class="rule-item">
+            <h3>3. Duplas (2 vs 2)</h3>
+            <p>Você e seu parceiro sentam frente a frente. Os pontos das mãos perdedoras são somados para a dupla vencedora.</p>
+          </div>
+          <div class="rule-item">
+            <h3>4. Pontuação e Bônus</h3>
+            <p>Quem bater soma os pontos de todas as pedras que sobraram com os adversários. <strong>Bônus Brasileiros:</strong> bater com uma <strong>Carroça (bucha)</strong> ou de <strong>Lá e Ló</strong> (encaixa nas duas pontas) dobra os pontos da mão (2x)!</p>
+          </div>
+          <div class="rule-item">
+            <h3>5. Jogo Trancado (Fechado)</h3>
+            <p>Se ninguém conseguir jogar e todos passarem, vence quem tiver <strong>menos pontos</strong> somados na mão (levando os pontos dos adversários). Empate na soma anula a mão.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

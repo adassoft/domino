@@ -1,0 +1,9 @@
+{
+  "name": "domino-brasil",
+  "version": "1.0.0",
+  "description": "Jogo de Dominó Brasileiro Moderno com áudio dinâmico e ranking",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}
