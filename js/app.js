@@ -179,7 +179,7 @@ function bindLobbyOptions() {
   btnNextRound.addEventListener('click', () => {
     modalRoundEnd.classList.add('hidden');
     if (isOnlineMode) {
-      netClient.send({ type: 'next_round' });
+      sendOnlineAction({ type: 'next_round' });
       return;
     }
     if (match.isMatchOver) {
@@ -407,7 +407,7 @@ function onHumanTileClick(tile) {
 function dispatchHumanPlay(tile, side) {
   if (isOnlineMode) {
     selectedTileId = null;
-    netClient.send({ type: 'play_tile', tileId: tile.id, side });
+    sendOnlineAction({ type: 'play_tile', tileId: tile.id, side });
     return;
   }
   executePlay(0, tile, side);
@@ -429,7 +429,7 @@ function handleHumanDrawMonte() {
   if (playableBefore.length > 0) return;
 
   if (isOnlineMode) {
-    netClient.send({ type: 'draw_monte' });
+    sendOnlineAction({ type: 'draw_monte' });
     return;
   }
 
@@ -443,10 +443,32 @@ function handleHumanDrawMonte() {
 function handleHumanPass() {
   if (!match || match.isRoundOver || match.currentTurn !== mySeat) return;
   if (isOnlineMode) {
-    netClient.send({ type: 'pass_turn' });
+    sendOnlineAction({ type: 'pass_turn' });
     return;
   }
   executePass(0);
+}
+
+async function sendOnlineAction(payload) {
+  const full = {
+    ...payload,
+    roomCode: onlineRoomCode,
+    clientId: netClient.clientId
+  };
+  if (netClient.send(full)) return;
+
+  showToast('Reconectando à sala...');
+  try {
+    await netClient.connect();
+    netClient.send({
+      type: 'rejoin_room',
+      code: onlineRoomCode,
+      clientId: netClient.clientId
+    });
+    netClient.send(full);
+  } catch {
+    showToast('Sem conexão. Tente novamente.');
+  }
 }
 
 // --- AI TURN ---

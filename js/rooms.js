@@ -83,13 +83,13 @@ export class RoomManager {
         this._handlePlayTile(ws, msg);
         break;
       case 'draw_monte':
-        this._handleDrawMonte(ws);
+        this._handleDrawMonte(ws, msg);
         break;
       case 'pass_turn':
-        this._handlePassTurn(ws);
+        this._handlePassTurn(ws, msg);
         break;
       case 'next_round':
-        this._handleNextRound(ws);
+        this._handleNextRound(ws, msg);
         break;
       default:
         break;
@@ -453,8 +453,29 @@ export class RoomManager {
     this._executePass(room, idx);
   }
 
+  _resolveMeta(ws, msg) {
+    let meta = this.clientMeta.get(ws);
+    if ((!meta || !meta.roomCode) && msg && msg.roomCode && msg.clientId) {
+      const code = String(msg.roomCode).trim().toUpperCase();
+      const room = this.rooms.get(code);
+      const seat = room?.seats.find((s) => s.clientId === msg.clientId);
+      if (room && seat) {
+        seat.ws = ws;
+        seat.disconnectedAt = null;
+        seat.isHuman = true;
+        if (room.match && room.match.players[seat.seatIndex]) {
+          room.match.players[seat.seatIndex].isHuman = true;
+          room.match.players[seat.seatIndex].name = seat.name;
+        }
+        meta = { roomCode: code, seatIndex: seat.seatIndex, clientId: msg.clientId };
+        this.clientMeta.set(ws, meta);
+      }
+    }
+    return meta;
+  }
+
   _handlePlayTile(ws, msg) {
-    const meta = this.clientMeta.get(ws);
+    const meta = this._resolveMeta(ws, msg);
     if (!meta || !meta.roomCode) return;
     const room = this.rooms.get(meta.roomCode);
     if (!room || !room.match || room.match.isRoundOver) return;
@@ -472,8 +493,8 @@ export class RoomManager {
     this._executePlay(room, meta.seatIndex, tile, msg.side);
   }
 
-  _handleDrawMonte(ws) {
-    const meta = this.clientMeta.get(ws);
+  _handleDrawMonte(ws, msg) {
+    const meta = this._resolveMeta(ws, msg);
     if (!meta || !meta.roomCode) return;
     const room = this.rooms.get(meta.roomCode);
     if (!room || !room.match || room.match.isRoundOver) return;
@@ -496,8 +517,8 @@ export class RoomManager {
     });
   }
 
-  _handlePassTurn(ws) {
-    const meta = this.clientMeta.get(ws);
+  _handlePassTurn(ws, msg) {
+    const meta = this._resolveMeta(ws, msg);
     if (!meta || !meta.roomCode) return;
     const room = this.rooms.get(meta.roomCode);
     if (!room || !room.match || room.match.isRoundOver) return;
@@ -513,8 +534,8 @@ export class RoomManager {
     this._executePass(room, meta.seatIndex);
   }
 
-  _handleNextRound(ws) {
-    const meta = this.clientMeta.get(ws);
+  _handleNextRound(ws, msg) {
+    const meta = this._resolveMeta(ws, msg);
     if (!meta || !meta.roomCode) return;
     const room = this.rooms.get(meta.roomCode);
     if (!room || !room.match || !room.match.isRoundOver) return;
