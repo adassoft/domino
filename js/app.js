@@ -113,6 +113,7 @@ const waitingHostMsg = document.getElementById('waiting-host-msg');
 function init() {
   bindLobbyOptions();
   bindOnlineEvents();
+  bindPwaInstall();
   refreshLobbyProfile();
   fetchNetworkInfo();
 
@@ -1169,6 +1170,36 @@ function showOnlineRoundEndModal(result) {
   });
 
   modalRoundEnd.classList.remove('hidden');
+}
+
+function bindPwaInstall() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+
+  let deferredPrompt = null;
+  const btnInstall = document.getElementById('btn-install-pwa');
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (btnInstall) btnInstall.classList.remove('hidden');
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    if (btnInstall) btnInstall.classList.add('hidden');
+  });
+
+  if (btnInstall) {
+    btnInstall.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      btnInstall.classList.add('hidden');
+    });
+  }
 }
 
 init();
