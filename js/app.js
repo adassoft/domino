@@ -43,6 +43,7 @@ let isOnlineMode = false;
 let mySeat = 0;
 let onlineRoomCode = null;
 let lanNetworkInfo = null;
+let roomSyncTimer = null;
 
 // DOM Elements
 const screenLobby = document.getElementById('screen-lobby');
@@ -903,9 +904,35 @@ function bindOnlineEvents() {
 
   netClient.onDisconnect = () => {
     if (isOnlineMode) {
-      showToast('Conexão com a sala perdida.');
+      showToast('Reconectando à sala...');
     }
   };
+
+  const handleResumeOnline = async () => {
+    if (!onlineRoomCode) return;
+    try {
+      await netClient.connect();
+      netClient.send({
+        type: 'rejoin_room',
+        code: onlineRoomCode,
+        clientId: netClient.clientId
+      });
+    } catch {
+      // retry on next tick
+    }
+  };
+
+  netClient.onReconnect = handleResumeOnline;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && onlineRoomCode) {
+      handleResumeOnline();
+    }
+  });
+  window.addEventListener('focus', () => {
+    if (onlineRoomCode) {
+      handleResumeOnline();
+    }
+  });
 
   document.getElementById('btn-create-room').addEventListener('click', async () => {
     audioEngine.unlock();
@@ -915,6 +942,7 @@ function bindOnlineEvents() {
       const state = loadRankState();
       netClient.send({
         type: 'create_room',
+        clientId: netClient.clientId,
         playerName: state.human.name,
         avatar: state.human.avatar,
         config
@@ -940,6 +968,7 @@ function bindOnlineEvents() {
       netClient.send({
         type: 'join_room',
         code,
+        clientId: netClient.clientId,
         playerName: state.human.name,
         avatar: state.human.avatar
       });
@@ -964,6 +993,7 @@ function bindOnlineEvents() {
   });
 
   document.getElementById('btn-leave-room').addEventListener('click', () => {
+    clearInterval(roomSyncTimer);
     netClient.send({ type: 'leave_room' });
     onlineRoomCode = null;
     onlineRoomBox.classList.add('hidden');
@@ -978,6 +1008,14 @@ function renderOnlineRoomState(msg) {
   lobbyConfigFields.classList.add('hidden');
   onlineControls.classList.add('hidden');
   onlineRoomBox.classList.remove('hidden');
+
+  // Keep waiting room list synced every 2s
+  clearInterval(roomSyncTimer);
+  roomSyncTimer = setInterval(() => {
+    if (onlineRoomCode && !isOnlineMode) {
+      netClient.send({ type: 'get_room_state' });
+    }
+  }, 2000);
 
   roomCodeDisplay.textContent = msg.code;
   const inviteUrl = getInviteUrl(msg.code);
@@ -1004,6 +1042,7 @@ function renderOnlineRoomState(msg) {
 }
 
 function handleOnlineMatchState(msg) {
+  clearInterval(roomSyncTimer);
   isOnlineMode = true;
   mySeat = msg.mySeat;
   config.drawMode = msg.config.drawMode;

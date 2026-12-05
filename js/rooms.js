@@ -40,7 +40,7 @@ export class RoomManager {
     });
 
     ws.on('close', () => {
-      this._leaveCurrentRoom(ws);
+      this._leaveCurrentRoom(ws, false);
     });
   }
 
@@ -64,8 +64,17 @@ export class RoomManager {
       case 'join_room':
         this._joinRoom(ws, msg);
         break;
+      case 'rejoin_room':
+        this._rejoinRoom(ws, msg);
+        break;
+      case 'get_room_state':
+        this._handleGetRoomState(ws);
+        break;
+      case 'ping':
+        this._send(ws, { type: 'pong' });
+        break;
       case 'leave_room':
-        this._leaveCurrentRoom(ws);
+        this._leaveCurrentRoom(ws, true);
         break;
       case 'start_match':
         this._startMatch(ws);
@@ -88,12 +97,13 @@ export class RoomManager {
   }
 
   _createRoom(ws, msg) {
-    this._leaveCurrentRoom(ws);
+    this._leaveCurrentRoom(ws, true);
     const code = this._generateCode();
     const cfg = msg.config || {};
     const playerMode = cfg.playerMode || '2';
     const maxPlayers = playerMode === '2' ? 2 : playerMode === '3' ? 3 : 4;
     const isTeams = playerMode === '4-teams';
+    const clientId = String(msg.clientId || Math.random().toString(36).slice(2));
 
     const room = {
       code,
@@ -109,9 +119,11 @@ export class RoomManager {
       seats: [
         {
           seatIndex: 0,
+          clientId,
           name: String(msg.playerName || 'Anfitrião').slice(0, 16),
           avatar: msg.avatar || '😎',
           isHuman: true,
+          disconnectedAt: null,
           ws
         }
       ],
@@ -120,19 +132,32 @@ export class RoomManager {
     };
 
     this.rooms.set(code, room);
-    this.clientMeta.set(ws, { roomCode: code, seatIndex: 0 });
+    this.clientMeta.set(ws, { roomCode: code, seatIndex: 0, clientId });
     this._broadcastLobby(room);
   }
 
   _joinRoom(ws, msg) {
-    this._leaveCurrentRoom(ws);
+    this._leaveCurrentRoom(ws, true);
     const code = String(msg.code || '').trim().toUpperCase();
     const room = this.rooms.get(code);
+    const clientId = String(msg.clientId || Math.random().toString(36).slice(2));
 
     if (!room) {
       this._send(ws, { type: 'error', message: `Sala "${code}" não encontrada.` });
       return;
     }
+
+    // If same clientId is already in this room, rejoin seamlessly
+    const existing = room.seats.find((s) => s.clientId && s.clientId === clientId);
+    if (existing) {
+      existing.ws = ws;
+      existing.disconnectedAt = null;
+      this.clientMeta.set(ws, { roomCode: code, seatIndex: existing.seatIndex, clientId });
+      if (room.status === 'lobby') this._broadcastLobby(room);
+      else this._broadcastMatch(room, null);
+      return;
+    }
+
     if (room.status !== 'lobby') {
       this._send(ws, { type: 'error', message: 'Esta partida já começou.' });
       return;
@@ -145,24 +170,87 @@ export class RoomManager {
     const seatIndex = room.seats.length;
     room.seats.push({
       seatIndex,
+      clientId,
       name: String(msg.playerName || `Jogador ${seatIndex + 1}`).slice(0, 16),
       avatar: msg.avatar || '🙂',
       isHuman: true,
+      disconnectedAt: null,
       ws
     });
 
-    this.clientMeta.set(ws, { roomCode: code, seatIndex });
+    this.clientMeta.set(ws, { roomCode: code, seatIndex, clientId });
     this._broadcastLobby(room);
   }
 
-  _leaveCurrentRoom(ws) {
+  _rejoinRoom(ws, msg) {
+    const code = String(msg.code || '').trim().toUpperCase();
+    const clientId = String(msg.clientId || '');
+    const room = this.rooms.get(code);
+    if (!room || !clientId) return;
+
+    const existing = room.seats.find((s) => s.clientId === clientId);
+    if (!existing) return;
+
+    existing.ws = ws;
+    existing.disconnectedAt = null;
+    existing.isHuman = true;
+    if (room.match && room.match.players[existing.seatIndex]) {
+      room.match.players[existing.seatIndex].isHuman = true;
+      room.match.players[existing.seatIndex].name = existing.name;
+    }
+    this.clientMeta.set(ws, { roomCode: code, seatIndex: existing.seatIndex, clientId });
+
+    if (room.status === 'lobby') {
+      this._broadcastLobby(room);
+    } else {
+      this._broadcastMatch(room, null);
+    }
+  }
+
+  _handleGetRoomState(ws) {
     const meta = this.clientMeta.get(ws);
     if (!meta || !meta.roomCode) return;
     const room = this.rooms.get(meta.roomCode);
-    this.clientMeta.set(ws, { roomCode: null, seatIndex: null });
+    if (!room) return;
+    if (room.status === 'lobby') {
+      this._broadcastLobby(room);
+    } else if (room.match) {
+      this._broadcastMatch(room, null);
+    }
+  }
+
+  _leaveCurrentRoom(ws, explicit = false) {
+    const meta = this.clientMeta.get(ws);
+    if (!meta || !meta.roomCode) return;
+    const room = this.rooms.get(meta.roomCode);
+    this.clientMeta.set(ws, { roomCode: null, seatIndex: null, clientId: meta.clientId });
     if (!room) return;
 
     if (room.status === 'lobby') {
+      if (!explicit) {
+        // Mobile backgrounding grace period (e.g. switching to WhatsApp to send link)
+        const seat = room.seats[meta.seatIndex];
+        if (seat && seat.ws === ws) {
+          seat.ws = null;
+          seat.disconnectedAt = Date.now();
+          setTimeout(() => {
+            if (room.status === 'lobby' && seat.ws === null && seat.disconnectedAt && Date.now() - seat.disconnectedAt >= 55000) {
+              room.seats = room.seats.filter((s) => s !== seat);
+              if (room.seats.length === 0) {
+                this.rooms.delete(room.code);
+                return;
+              }
+              room.seats.forEach((s, idx) => {
+                s.seatIndex = idx;
+                if (s.ws) this.clientMeta.set(s.ws, { roomCode: room.code, seatIndex: idx, clientId: s.clientId });
+              });
+              this._broadcastLobby(room);
+            }
+          }, 60000);
+        }
+        return;
+      }
+
       room.seats = room.seats.filter((s) => s.ws !== ws);
       if (room.seats.length === 0) {
         this.rooms.delete(room.code);
@@ -170,12 +258,17 @@ export class RoomManager {
       }
       room.seats.forEach((s, idx) => {
         s.seatIndex = idx;
-        this.clientMeta.set(s.ws, { roomCode: room.code, seatIndex: idx });
+        if (s.ws) this.clientMeta.set(s.ws, { roomCode: room.code, seatIndex: idx, clientId: s.clientId });
       });
       this._broadcastLobby(room);
     } else if (room.match) {
-      // Mid-match disconnect: convert seat to AI bot so others can finish
+      // Mid-match disconnect: convert seat to AI bot only if explicit leave or after grace
       const seat = room.seats[meta.seatIndex];
+      if (!explicit && seat && seat.ws === ws) {
+        seat.ws = null;
+        seat.disconnectedAt = Date.now();
+        return;
+      }
       if (seat) {
         seat.isHuman = false;
         seat.ws = null;
@@ -191,7 +284,7 @@ export class RoomManager {
         this.rooms.delete(room.code);
         return;
       }
-      this._broadcastMatch(room, { type: 'toast', text: `${player?.name || 'Jogador'} desconectou e virou Bot.` });
+      this._broadcastMatch(room, { type: 'toast', text: `${player?.name || 'Jogador'} saiu e virou Bot.` });
       if (room.match.currentTurn === meta.seatIndex && !room.match.isRoundOver) {
         this._scheduleAI(room);
       }
