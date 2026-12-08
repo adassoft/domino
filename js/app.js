@@ -20,6 +20,17 @@ import {
   getLeaderboard,
   getRankTier
 } from './rank.js';
+import {
+  getHubUrl,
+  setHubUrl,
+  getHubToken,
+  setHubToken,
+  hubLogin,
+  hubRegister,
+  hubGetMe,
+  hubSubmitMatch,
+  hubGetLeaderboard
+} from './hub.js';
 import { createDominoTileElement, renderBoardChain } from './board.js';
 
 const BOT_PROFILES = [
@@ -113,6 +124,7 @@ const waitingHostMsg = document.getElementById('waiting-host-msg');
 function init() {
   bindLobbyOptions();
   bindOnlineEvents();
+  bindHubEvents();
   bindPwaInstall();
   refreshLobbyProfile();
   fetchNetworkInfo();
@@ -220,7 +232,7 @@ function refreshLobbyProfile() {
   statWinrate.textContent = `${wr}%`;
 }
 
-function openRankModal() {
+async function openRankModal() {
   const list = getLeaderboard();
   rankTableBody.innerHTML = '';
   list.forEach((entry, idx) => {
@@ -237,6 +249,28 @@ function openRankModal() {
     rankTableBody.appendChild(tr);
   });
   modalRank.classList.remove('hidden');
+
+  // If Gaming Hub is reachable, load Global Leaderboard
+  try {
+    const data = await hubGetLeaderboard(20);
+    if (data && Array.isArray(data.leaderboard) && data.leaderboard.length > 0) {
+      rankTableBody.innerHTML = '';
+      data.leaderboard.forEach((entry, idx) => {
+        const tr = document.createElement('tr');
+        const tier = getRankTier(entry.rank_points);
+        tr.innerHTML = `
+          <td><strong>${idx + 1}º</strong></td>
+          <td>${entry.avatar} ${escapeHtml(entry.display_name)} <small style="opacity:0.6">@${escapeHtml(entry.username)}</small></td>
+          <td>${tier.icon} ${tier.title}</td>
+          <td>${entry.wins} / ${entry.losses}</td>
+          <td><strong>${entry.rank_points}</strong></td>
+        `;
+        rankTableBody.appendChild(tr);
+      });
+    }
+  } catch {
+    // Fallback to local leaderboard silently
+  }
 }
 
 // --- MATCH LIFECYCLE ---
@@ -640,6 +674,7 @@ function finishRound(result) {
       hadLaELo: match.hadLaELo,
       botNamesInMatch: match.players.filter((p) => !p.isHuman).map((p) => p.name)
     });
+    syncMatchToHub(humanWonMatch, match.hadCarroca, match.hadLaELo);
   }
 
   // Populate summary modal
@@ -1149,6 +1184,7 @@ function showOnlineRoundEndModal(result) {
       hadLaELo: match.hadLaELo,
       botNamesInMatch: match.players.filter((p) => !p.isHuman).map((p) => p.name)
     });
+    syncMatchToHub(iWonMatch, match.hadCarroca, match.hadLaELo);
 
     summaryBadge.textContent = iWonMatch ? '🏆 VITÓRIA NA MESA!' : 'FIM DE PARTIDA';
     summaryTitle.textContent = title;
@@ -1222,6 +1258,116 @@ function bindPwaInstall() {
       btnInstall.classList.add('hidden');
     });
   }
+}
+
+function syncMatchToHub(won, hadCarroca, hadLaELo) {
+  if (!getHubToken()) return;
+  let pointsDelta = won ? (config.difficulty === 'pro' ? 35 : 25) : -10;
+  if (won && hadCarroca) pointsDelta += 10;
+  if (won && hadLaELo) pointsDelta += 15;
+  hubSubmitMatch({
+    won,
+    pointsDelta,
+    extra: {
+      carrocas: hadCarroca ? 1 : 0,
+      laELos: hadLaELo ? 1 : 0
+    }
+  })
+    .then(() => refreshHubSession())
+    .catch(() => {});
+}
+
+async function refreshHubSession() {
+  const statusLabel = document.getElementById('hub-status-label');
+  const connectedBox = document.getElementById('hub-connected-box');
+  const loginForm = document.getElementById('hub-login-form');
+  const userDisplay = document.getElementById('hub-user-display');
+
+  if (!getHubToken()) {
+    if (statusLabel) statusLabel.textContent = 'Conectar Hub';
+    if (connectedBox) connectedBox.classList.add('hidden');
+    if (loginForm) loginForm.classList.remove('hidden');
+    return;
+  }
+
+  try {
+    const { player, stats } = await hubGetMe();
+    if (statusLabel) statusLabel.textContent = `@${player.username}`;
+    if (connectedBox) connectedBox.classList.remove('hidden');
+    if (loginForm) loginForm.classList.add('hidden');
+    if (userDisplay) userDisplay.textContent = `${player.avatar} ${player.display_name} (@${player.username})`;
+
+    updateHumanName(player.display_name);
+    playerNameInput.value = player.display_name;
+
+    const dominoStats = (stats || []).find((s) => s.game_id === 'domino');
+    if (dominoStats) {
+      const tier = getRankTier(dominoStats.rank_points);
+      lobbyRankBadge.textContent = `${tier.icon} ${tier.title} • ${dominoStats.rank_points} pts (Hub)`;
+      const total = dominoStats.wins + dominoStats.losses;
+      statWins.textContent = dominoStats.wins;
+      statMatches.textContent = total;
+      statWinrate.textContent = `${total > 0 ? Math.round((dominoStats.wins / total) * 100) : 0}%`;
+    }
+  } catch {
+    setHubToken('');
+    if (statusLabel) statusLabel.textContent = 'Conectar Hub';
+  }
+}
+
+function bindHubEvents() {
+  const modalHub = document.getElementById('modal-hub-auth');
+  const inpUrl = document.getElementById('hub-inp-url');
+  const inpUser = document.getElementById('hub-inp-user');
+  const inpName = document.getElementById('hub-inp-name');
+  const inpPin = document.getElementById('hub-inp-pin');
+  const errEl = document.getElementById('hub-auth-error');
+
+  if (inpUrl) inpUrl.value = getHubUrl();
+
+  document.getElementById('btn-open-hub')?.addEventListener('click', () => {
+    errEl.classList.add('hidden');
+    modalHub.classList.remove('hidden');
+  });
+
+  document.getElementById('btn-hub-login')?.addEventListener('click', async () => {
+    errEl.classList.add('hidden');
+    if (inpUrl.value.trim()) setHubUrl(inpUrl.value.trim());
+    try {
+      await hubLogin(inpUser.value.trim(), inpPin.value.trim());
+      await refreshHubSession();
+      modalHub.classList.add('hidden');
+    } catch (e) {
+      errEl.textContent = e.message;
+      errEl.classList.remove('hidden');
+    }
+  });
+
+  document.getElementById('btn-hub-register')?.addEventListener('click', async () => {
+    errEl.classList.add('hidden');
+    if (inpUrl.value.trim()) setHubUrl(inpUrl.value.trim());
+    try {
+      await hubRegister({
+        username: inpUser.value.trim(),
+        displayName: inpName.value.trim() || inpUser.value.trim(),
+        avatar: '😎',
+        pin: inpPin.value.trim()
+      });
+      await refreshHubSession();
+      modalHub.classList.add('hidden');
+    } catch (e) {
+      errEl.textContent = e.message;
+      errEl.classList.remove('hidden');
+    }
+  });
+
+  document.getElementById('btn-hub-logout')?.addEventListener('click', () => {
+    setHubToken('');
+    refreshHubSession();
+    refreshLobbyProfile();
+  });
+
+  refreshHubSession();
 }
 
 init();
