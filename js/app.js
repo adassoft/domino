@@ -21,8 +21,6 @@ import {
   getRankTier
 } from './rank.js';
 import {
-  getHubUrl,
-  setHubUrl,
   getHubToken,
   setHubToken,
   hubLogin,
@@ -1317,13 +1315,10 @@ async function refreshHubSession() {
 
 function bindHubEvents() {
   const modalHub = document.getElementById('modal-hub-auth');
-  const inpUrl = document.getElementById('hub-inp-url');
   const inpUser = document.getElementById('hub-inp-user');
   const inpName = document.getElementById('hub-inp-name');
   const inpPin = document.getElementById('hub-inp-pin');
   const errEl = document.getElementById('hub-auth-error');
-
-  if (inpUrl) inpUrl.value = getHubUrl();
 
   document.getElementById('btn-open-hub')?.addEventListener('click', () => {
     errEl.classList.add('hidden');
@@ -1332,7 +1327,6 @@ function bindHubEvents() {
 
   document.getElementById('btn-hub-login')?.addEventListener('click', async () => {
     errEl.classList.add('hidden');
-    if (inpUrl.value.trim()) setHubUrl(inpUrl.value.trim());
     try {
       await hubLogin(inpUser.value.trim(), inpPin.value.trim());
       await refreshHubSession();
@@ -1345,7 +1339,6 @@ function bindHubEvents() {
 
   document.getElementById('btn-hub-register')?.addEventListener('click', async () => {
     errEl.classList.add('hidden');
-    if (inpUrl.value.trim()) setHubUrl(inpUrl.value.trim());
     try {
       await hubRegister({
         username: inpUser.value.trim(),
