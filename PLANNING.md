@@ -47,7 +47,7 @@ Visão de evolução do **Dominó Brasil** para um **Portal de Jogos Multiplataf
 - [ ] **Ligue 4 (Connect 4) & Jogo da Velha Turbinado**
 
 ### Casuais, Física & Quiz (Disputa de Ranking)
-- [ ] **Sinuca (8-Ball) 2D** — física em Canvas, 1v1 online
+- [x] **Sinuca (8-Ball) 2D** — física em Canvas, 1v1 online, IA e integrado ao Gaming Hub
 - [ ] **Quiz / Perguntas e Respostas em Sala** — estilo gincana em família
 - [ ] **Termo / Caça-Palavras / Sudoku** — desafio diário e ranking por tempo
 - [ ] **Jogo da Memória Multiplayer** — por turnos em sala
