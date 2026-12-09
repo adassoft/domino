@@ -35,7 +35,7 @@ Visão de evolução do **Dominó Brasil** para um **Portal de Jogos Multiplataf
 
 ### Cartas & Mesa (Estilo Brasileiro)
 - [x] **Dominó Brasil** (1v1, 2v2 Duplas, 3/4 jogadores, Tradicional & Pegar no Monte, Ranking local, Sala Online)
-- [ ] **Truco (Paulista / Mineiro)** — 1v1 ou 2v2 em duplas, pedidos de truco/seis/nove/doze
+- [x] **Truco (Paulista / Mineiro)** — 1v1 ou 2v2 em duplas, pedidos de truco/seis/nove/doze, vs Bots, PWA e Gaming Hub
 - [x] **Uno / Jogo das Cores** — 2 a 6 jogadores para família e amigos, vs Bots, PWA e Gaming Hub
 - [x] **Cacheta / Pife (Pif-Paf)** — 2 a 4 jogadores, Pife e Cacheta com Vira, vs Bots, PWA e Gaming Hub
 - [x] **Buraco / Tranca** — 2v2 em duplas, canastras, morto, PWA e Gaming Hub
