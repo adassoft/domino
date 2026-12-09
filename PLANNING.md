@@ -48,6 +48,6 @@ Visão de evolução do **Dominó Brasil** para um **Portal de Jogos Multiplataf
 
 ### Casuais, Física & Quiz (Disputa de Ranking)
 - [x] **Sinuca (8-Ball) 2D** — física em Canvas, 1v1 online, IA e integrado ao Gaming Hub
-- [ ] **Quiz / Perguntas e Respostas em Sala** — estilo gincana em família
+- [x] **Quiz / Perguntas e Respostas em Sala** — estilo gincana em família, até 12 jogadores, integrado ao Gaming Hub
 - [ ] **Termo / Caça-Palavras / Sudoku** — desafio diário e ranking por tempo
 - [ ] **Jogo da Memória Multiplayer** — por turnos em sala
