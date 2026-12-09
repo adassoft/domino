@@ -44,7 +44,7 @@ Visão de evolução do **Dominó Brasil** para um **Portal de Jogos Multiplataf
 - [x] **Ludo** — 2 a 4 jogadores na mesma sala (com bots opcionais), tabuleiro 15x15, PWA e Gaming Hub
 - [x] **Damas (regra brasileira) & Xadrez** — 1v1 online com relógio ou vs IA, tabuleiro nobre, pedras 3D, regras, PWA e Gaming Hub
 - [x] **Batalha Naval** — 1v1 por turnos com frotas ocultas no servidor, IA tática, PWA e Gaming Hub
-- [ ] **Ligue 4 (Connect 4) & Jogo da Velha Turbinado**
+- [x] **Ligue 4 (Connect 4) & Jogo da Velha Turbinado** — Connect 4, Velha Infinito (sem empate) e Super Velha 4x4, IA, PWA e Gaming Hub
 
 ### Casuais, Física & Quiz (Disputa de Ranking)
 - [x] **Sinuca (8-Ball) 2D** — física em Canvas, 1v1 online, IA e integrado ao Gaming Hub
