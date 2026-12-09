@@ -38,7 +38,7 @@ Visão de evolução do **Dominó Brasil** para um **Portal de Jogos Multiplataf
 - [ ] **Truco (Paulista / Mineiro)** — 1v1 ou 2v2 em duplas, pedidos de truco/seis/nove/doze
 - [x] **Uno / Jogo das Cores** — 2 a 6 jogadores para família e amigos, vs Bots, PWA e Gaming Hub
 - [ ] **Cacheta / Pife (Pif-Paf)** — 2 a 4 jogadores
-- [ ] **Buraco / Tranca** — 2v2 em duplas
+- [x] **Buraco / Tranca** — 2v2 em duplas, canastras, morto, PWA e Gaming Hub
 
 ### Tabuleiros Clássicos
 - [ ] **Ludo** — 2 a 4 jogadores na mesma sala (com bots opcionais)
